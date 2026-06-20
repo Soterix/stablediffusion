@@ -79,6 +79,7 @@ class PLMSSampler(object):
                unconditional_conditioning=None,
                # this has to come in the same format as the conditioning, # e.g. as encoded tokens, ...
                dynamic_threshold=None,
+               latent_logger=None,
                **kwargs
                ):
         if conditioning is not None:
@@ -111,6 +112,7 @@ class PLMSSampler(object):
                                                     unconditional_guidance_scale=unconditional_guidance_scale,
                                                     unconditional_conditioning=unconditional_conditioning,
                                                     dynamic_threshold=dynamic_threshold,
+                                                    latent_logger=latent_logger,
                                                     )
         return samples, intermediates
 
@@ -121,7 +123,7 @@ class PLMSSampler(object):
                       mask=None, x0=None, img_callback=None, log_every_t=100,
                       temperature=1., noise_dropout=0., score_corrector=None, corrector_kwargs=None,
                       unconditional_guidance_scale=1., unconditional_conditioning=None,
-                      dynamic_threshold=None):
+                      dynamic_threshold=None, latent_logger=None):
         device = self.model.betas.device
         b = shape[0]
         if x_T is None:
@@ -162,6 +164,8 @@ class PLMSSampler(object):
                                       old_eps=old_eps, t_next=ts_next,
                                       dynamic_threshold=dynamic_threshold)
             img, pred_x0, e_t = outs
+            if latent_logger is not None:
+                latent_logger.log(i, pred_x0, img)
             old_eps.append(e_t)
             if len(old_eps) >= 4:
                 old_eps.pop(0)

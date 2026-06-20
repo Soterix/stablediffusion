@@ -17,6 +17,7 @@ from ldm.util import instantiate_from_config
 from ldm.models.diffusion.ddim import DDIMSampler
 from ldm.models.diffusion.plms import PLMSSampler
 from ldm.models.diffusion.dpm_solver import DPMSolverSampler
+from ldm.models.diffusion.latent_logger import LatentLogger
 
 torch.set_grad_enabled(False)
 
@@ -171,6 +172,13 @@ def parse_args():
         default=1,
         help="repeat each prompt in file this often",
     )
+    parser.add_argument(
+        "--latent_log_dir",
+        type=str,
+        default=None,
+        help="if set, save the per-step (pred_x0, x_prev) latent pairs of the reverse "
+             "process into <dir>/<prompt-hash>/ (2 files per step). If unset, skip logging.",
+    )
     opt = parser.parse_args()
     return opt
 
@@ -198,6 +206,10 @@ def main(opt):
         sampler = DPMSolverSampler(model)
     else:
         sampler = DDIMSampler(model)
+
+    if opt.latent_log_dir is not None and opt.dpm:
+        print("Warning: --latent_log_dir is not supported with the DPM sampler; "
+              "per-step latents will not be logged.")
 
     os.makedirs(opt.outdir, exist_ok=True)
     outpath = opt.outdir
@@ -245,6 +257,10 @@ def main(opt):
                         prompts = list(prompts)
                     c = model.get_learned_conditioning(prompts)
                     shape = [opt.C, opt.H // opt.f, opt.W // opt.f]
+                    latent_logger = None
+                    if opt.latent_log_dir is not None:
+                        prompt_key = prompts[0] if len(set(prompts)) == 1 else "\n".join(prompts)
+                        latent_logger = LatentLogger(opt.latent_log_dir, prompt_key)
                     samples, _ = sampler.sample(S=opt.steps,
                                                      conditioning=c,
                                                      batch_size=opt.n_samples,
@@ -253,7 +269,8 @@ def main(opt):
                                                      unconditional_guidance_scale=opt.scale,
                                                      unconditional_conditioning=uc,
                                                      eta=opt.ddim_eta,
-                                                     x_T=start_code)
+                                                     x_T=start_code,
+                                                     latent_logger=latent_logger)
 
                     x_samples = model.decode_first_stage(samples)
                     x_samples = torch.clamp((x_samples + 1.0) / 2.0, min=0.0, max=1.0)

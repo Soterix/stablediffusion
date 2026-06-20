@@ -1,0 +1,56 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ---- Packaging / build ----
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+
+# ---- Virtual environments ----
+.venv/
+.env/
+venv/
+env/
+ENV/
+
+# ---- Model weights (large, fetched/converted locally) ----
+checkpoints/
+*.ckpt
+*.safetensors
+*.pt
+*.pth
+*.bin
+
+# ---- Generated outputs ----
+outputs/
+img_log/
+img_logs/
+img_logs_png/
+samples/
+*.png
+*.jpg
+*.jpeg
+*.gif
+# keep the repo's bundled sample assets
+!assets/**
+
+# ---- Caches / logs ----
+.cache/
+*.log
+logs/
+lightning_logs/
+wandb/
+.ipynb_checkpoints/
+
+# ---- Editors / OS ----
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
